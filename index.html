@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>FLOAT - Wireframe Space Drift</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100svh;
+      background: #000;
+    }
+
+    #hud {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      z-index: 3;
+      display: grid;
+      gap: 5px;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.2;
+      letter-spacing: 0;
+      pointer-events: none;
+      text-shadow: 0 0 6px #fff;
+    }
+
+    #boost {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(154px, calc(env(safe-area-inset-bottom) + 140px));
+      z-index: 4;
+      width: 132px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #fff;
+      border-radius: 0;
+      background: #000;
+      color: #fff;
+      font: 700 14px/1 "Courier New", Courier, monospace;
+      letter-spacing: 0;
+      box-shadow: inset 0 0 0 1px #000, 0 0 10px rgba(255, 255, 255, .55);
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    #boost:active,
+    #boost.active {
+      background: #fff;
+      color: #000;
+    }
+
+    #boost::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid currentColor;
+      opacity: .72;
+    }
+
+    #boost::after {
+      content: "THRUST";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 9px;
+      font-size: 10px;
+      font-weight: 400;
+      opacity: .75;
+    }
+
+    #reset {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 14px;
+      z-index: 4;
+      width: 82px;
+      height: 34px;
+      border: 1px solid #fff;
+      border-radius: 0;
+      background: #000;
+      color: #fff;
+      font: 700 11px/1 "Courier New", Courier, monospace;
+      letter-spacing: 0;
+      box-shadow: inset 0 0 0 1px #000, 0 0 8px rgba(255, 255, 255, .45);
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    #reset:active,
+    #reset.active {
+      background: #fff;
+      color: #000;
+    }
+
+    .rotate-zone {
+      position: fixed;
+      top: 44%;
+      z-index: 3;
+      width: 102px;
+      height: 72px;
+      display: block;
+      box-sizing: border-box;
+      padding-top: 42px;
+      color: rgba(255, 255, 255, .42);
+      border-top: 1px solid rgba(255, 255, 255, .28);
+      border-bottom: 1px solid rgba(255, 255, 255, .28);
+      font: 700 11px/1.2 "Courier New", Courier, monospace;
+      letter-spacing: 0;
+      text-align: center;
+      text-shadow: 0 0 6px #fff;
+      pointer-events: none;
+    }
+
+    .rotate-zone::before {
+      content: "";
+      width: 28px;
+      height: 28px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: .8;
+    }
+
+    .rotate-zone.left {
+      left: 14px;
+    }
+
+    .rotate-zone.right {
+      right: 14px;
+    }
+
+    .rotate-zone.left::after,
+    .rotate-zone.right::after {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      line-height: 1;
+      width: 32px;
+      text-align: center;
+    }
+
+    .rotate-zone.left::after {
+      content: "↺";
+    }
+
+    .rotate-zone.right::after {
+      content: "↻";
+    }
+
+    .rotate-zone.active {
+      color: #fff;
+      border-color: rgba(255, 255, 255, .85);
+    }
+
+    #message {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      pointer-events: auto;
+      color: #fff;
+      font-family: "Courier New", Courier, monospace;
+      text-shadow: 0 0 10px #fff;
+      background: rgba(0, 0, 0, .62);
+    }
+
+    #message .title {
+      font-size: clamp(48px, 16vw, 84px);
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    #message .sub {
+      margin-top: 12px;
+      font-size: 12px;
+    }
+
+    #message .instructions {
+      width: min(82vw, 390px);
+      margin: 20px auto 0;
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, .65);
+      border-bottom: 1px solid rgba(255, 255, 255, .65);
+      display: grid;
+      gap: 8px;
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: left;
+      text-shadow: 0 0 6px #fff;
+    }
+
+    #start {
+      width: 156px;
+      height: 48px;
+      margin-top: 20px;
+      border: 1px solid #fff;
+      border-radius: 0;
+      background: #000;
+      color: #fff;
+      font: 700 14px/1 "Courier New", Courier, monospace;
+      letter-spacing: 0;
+      box-shadow: inset 0 0 0 1px #000, 0 0 10px rgba(255, 255, 255, .55);
+      touch-action: none;
+    }
+
+    #start:active {
+      background: #fff;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="oxygen">OXYGEN STABLE</div>
+    <div id="fuel">JET POWER UNLIMITED</div>
+    <div id="distance">DISTANCE TO HOME 00000</div>
+  </div>
+  <div id="rotateLeft" class="rotate-zone left">ROTATE<br>LEFT</div>
+  <div id="rotateRight" class="rotate-zone right">ROTATE<br>RIGHT</div>
+  <button id="reset" type="button" aria-label="Reset position">RESET</button>
+  <button id="boost" type="button" aria-label="Boost">BOOST</button>
+  <div id="message">
+    <div>
+      <div class="title">FLOAT</div>
+      <div class="sub">A WIREFRAME SPACE DRIFT EXPERIENCE</div>
+      <div class="instructions">
+        <div>TOUCH LEFT SIDE: ROTATE LEFT</div>
+        <div>TOUCH RIGHT SIDE: ROTATE RIGHT</div>
+        <div>BOOST / THRUST: MOVE FORWARD</div>
+        <div>RESET: RETURN TO THE STARTING AREA</div>
+        <div>RADAR AND EDGE MARKERS SHOW ITEMS AND HOME</div>
+      </div>
+      <button id="start" type="button" aria-label="Start game">START</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const hudOxygen = document.getElementById("oxygen");
+    const hudFuel = document.getElementById("fuel");
+    const hudDistance = document.getElementById("distance");
+    const message = document.getElementById("message");
+    const boostButton = document.getElementById("boost");
+    const resetButton = document.getElementById("reset");
+    const startButton = document.getElementById("start");
+    const rotateLeft = document.getElementById("rotateLeft");
+    const rotateRight = document.getElementById("rotateRight");
+
+    const state = {
+      w: 0,
+      h: 0,
+      dpr: 1,
+      time: 0,
+      last: performance.now(),
+      intro: 2.2,
+      started: false,
+      ended: false,
+      endText: "",
+      oxygen: 100,
+      fuel: 100,
+      homeCooldown: 0,
+      collectFlash: 0,
+      homeDistance: 5200,
+      player: { x: 0, y: 0, vx: 0, vy: 0, angle: -Math.PI / 2 },
+      controls: { left: false, right: false, boost: false },
+      stars: [],
+      items: [],
+      rare: [],
+      audio: null
+    };
+
+    const itemTypes = [
+      { kind: "oxygen", label: "O2", gain: 34 },
+      { kind: "fuel", label: "F", gain: 32 },
+      { kind: "light", label: "?", gain: 20 }
+    ];
+
+    function resize() {
+      state.dpr = Math.min(devicePixelRatio || 1, 2);
+      state.w = innerWidth;
+      state.h = innerHeight;
+      canvas.width = Math.floor(state.w * state.dpr);
+      canvas.height = Math.floor(state.h * state.dpr);
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      makeStars();
+    }
+
+    function makeStars() {
+      const count = Math.max(90, Math.floor(state.w * state.h / 5200));
+      state.stars = Array.from({ length: count }, () => ({
+        x: Math.random() * state.w,
+        y: Math.random() * state.h,
+        z: .25 + Math.random() * 1.8,
+        s: Math.random() < .9 ? 1 : 2
+      }));
+    }
+
+    function spawnItems() {
+      state.items = [];
+      for (let i = 0; i < 18; i++) {
+        const type = i < itemTypes.length ? itemTypes[i] : itemTypes[Math.floor(Math.random() * itemTypes.length)];
+        state.items.push({
+          ...type,
+          x: state.player.x + (i < itemTypes.length ? 80 + i * 55 : 260 + Math.random() * 4300),
+          y: i < itemTypes.length ? (i - 1) * 145 : (Math.random() - .5) * 1700,
+          r: 20
+        });
+      }
+    }
+
+    function spawnRareObjects() {
+      const pool = ["ring", "satellite", "monolith", "whale"];
+      state.rare = [];
+      for (let i = 0; i < 4; i++) {
+        state.rare.push({
+          kind: pool[i],
+          x: 850 + Math.random() * 3600,
+          y: (Math.random() - .5) * 2300,
+          size: 160 + Math.random() * 150,
+          spin: (Math.random() - .5) * .18
+        });
+      }
+    }
+
+    function reset(showIntro = true) {
+      if (showIntro) state.time = 0;
+      state.last = performance.now();
+      state.started = !showIntro;
+      state.intro = 0;
+      state.ended = false;
+      state.endText = "";
+      state.oxygen = 100;
+      state.fuel = 100;
+      state.homeCooldown = 0;
+      state.collectFlash = 0;
+      state.homeDistance = 5200;
+      state.player = { x: 0, y: 0, vx: 0, vy: 0, angle: -Math.PI / 2 };
+      state.controls.left = false;
+      state.controls.right = false;
+      state.controls.boost = false;
+      spawnItems();
+      spawnRareObjects();
+      boostButton.classList.remove("active");
+      rotateLeft.classList.remove("active");
+      rotateRight.classList.remove("active");
+      if (showIntro) {
+        message.style.display = "grid";
+        message.querySelector(".title").textContent = "FLOAT";
+        message.querySelector(".sub").textContent = "A WIREFRAME SPACE DRIFT EXPERIENCE";
+        startButton.style.display = "";
+      } else {
+        message.style.display = "none";
+        beep(520, .08, "triangle", .045);
+        setTimeout(() => beep(760, .08, "triangle", .04), 90);
+      }
+    }
+
+    function ensureAudio() {
+      if (!state.audio) {
+        state.audio = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (state.audio.state === "suspended") state.audio.resume();
+      return state.audio;
+    }
+
+    function beep(freq, duration, type = "square", volume = .045) {
+      try {
+        const audio = ensureAudio();
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audio.currentTime);
+        gain.gain.setValueAtTime(volume, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
+        osc.connect(gain).connect(audio.destination);
+        osc.start();
+        osc.stop(audio.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function toScreen(x, y) {
+      const p = state.player;
+      return {
+        x: state.w * .5 + (x - p.x),
+        y: state.h * .52 + (y - p.y)
+      };
+    }
+
+    function line(a, b, alpha = 1) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    function circle(x, y, r, alpha = 1) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawAstronaut() {
+      const cx = state.w * .5;
+      const cy = state.h * .52;
+      const a = state.player.angle + Math.PI / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.35;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 6;
+
+      circle(0, -34, 18);
+      circle(0, -34, 12, .55);
+      ctx.beginPath();
+      ctx.moveTo(-10, -38);
+      ctx.quadraticCurveTo(0, -47, 11, -38);
+      ctx.stroke();
+      line({ x: -14, y: -28 }, { x: 14, y: -28 }, .75);
+
+      ctx.beginPath();
+      ctx.moveTo(-15, -15);
+      ctx.lineTo(15, -15);
+      ctx.lineTo(20, 25);
+      ctx.lineTo(8, 39);
+      ctx.lineTo(-8, 39);
+      ctx.lineTo(-20, 25);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.strokeRect(-9, -4, 18, 21);
+      line({ x: -16, y: 7 }, { x: 16, y: 7 }, .65);
+      line({ x: -8, y: 39 }, { x: 8, y: 39 }, .65);
+
+      ctx.strokeRect(21, -11, 11, 42);
+      line({ x: 26.5, y: -11 }, { x: 26.5, y: 31 }, .55);
+
+      line({ x: -17, y: -7 }, { x: -34, y: 7 });
+      line({ x: -34, y: 7 }, { x: -48, y: -6 });
+      circle(-51, -8, 4, .9);
+      line({ x: 17, y: -7 }, { x: 35, y: 8 });
+      line({ x: 35, y: 8 }, { x: 49, y: -3 });
+      circle(52, -5, 4, .9);
+
+      line({ x: -8, y: 39 }, { x: -25, y: 63 });
+      line({ x: -25, y: 63 }, { x: -40, y: 86 });
+      line({ x: -36, y: 89 }, { x: -49, y: 82 });
+      line({ x: 8, y: 39 }, { x: 25, y: 63 });
+      line({ x: 25, y: 63 }, { x: 41, y: 83 });
+      line({ x: 37, y: 87 }, { x: 51, y: 80 });
+
+      if (state.controls.boost && !state.ended) {
+        ctx.beginPath();
+        ctx.moveTo(22, 32);
+        ctx.lineTo(28, 58 + Math.sin(state.time * 35) * 7);
+        ctx.lineTo(34, 32);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawItem(item) {
+      const p = toScreen(item.x, item.y);
+      if (p.x < -80 || p.x > state.w + 80 || p.y < -80 || p.y > state.h + 80) return;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.15;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = item.kind === "light" ? 12 : 4;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.sin(state.time * .8 + item.x) * .18);
+      if (item.kind === "oxygen") {
+        circle(0, -15, 7);
+        circle(0, 15, 7);
+        line({ x: -7, y: -15 }, { x: -7, y: 15 });
+        line({ x: 7, y: -15 }, { x: 7, y: 15 });
+        line({ x: -10, y: -4 }, { x: 10, y: -4 }, .65);
+        line({ x: -10, y: 5 }, { x: 10, y: 5 }, .65);
+        circle(0, -24, 4, .8);
+        line({ x: -5, y: -29 }, { x: 5, y: -29 }, .8);
+      } else if (item.kind === "fuel") {
+        ctx.beginPath();
+        ctx.moveTo(-13, -13);
+        ctx.lineTo(-4, -21);
+        ctx.lineTo(11, -21);
+        ctx.lineTo(16, -13);
+        ctx.lineTo(16, 15);
+        ctx.lineTo(8, 22);
+        ctx.lineTo(-10, 22);
+        ctx.lineTo(-16, 14);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.strokeRect(-6, -28, 13, 7);
+        line({ x: -11, y: -2 }, { x: 12, y: -2 }, .65);
+        line({ x: -12, y: 8 }, { x: 13, y: 8 }, .65);
+        line({ x: -2, y: -15 }, { x: 8, y: -15 }, .75);
+      } else {
+        const pulse = 1 + Math.sin(state.time * 4 + item.y) * .08;
+        ctx.scale(pulse, pulse);
+        ctx.beginPath();
+        ctx.moveTo(0, -19);
+        ctx.lineTo(12, -4);
+        ctx.lineTo(6, 18);
+        ctx.lineTo(-11, 11);
+        ctx.lineTo(-14, -6);
+        ctx.closePath();
+        ctx.stroke();
+        line({ x: 0, y: -19 }, { x: 6, y: 18 }, .55);
+        line({ x: -14, y: -6 }, { x: 12, y: -4 }, .55);
+        circle(0, 0, 28, .28);
+        circle(22, -10, 3, .6);
+        circle(-21, 12, 2.5, .55);
+      }
+      ctx.restore();
+      ctx.shadowBlur = 0;
+      ctx.font = "11px Courier New";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(item.label, p.x - 6, p.y + 4);
+    }
+
+    function drawWorldGrid() {
+      const spacing = 260;
+      const offsetX = ((-state.player.x % spacing) + spacing) % spacing;
+      const offsetY = ((-state.player.y % spacing) + spacing) % spacing;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      for (let x = offsetX; x < state.w; x += spacing) {
+        line({ x, y: 0 }, { x, y: state.h }, .08);
+      }
+      for (let y = offsetY; y < state.h; y += spacing) {
+        line({ x: 0, y }, { x: state.w, y }, .08);
+      }
+    }
+
+    function drawTriangleMarker(x, y, angle, label, alpha = .85) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#fff";
+      ctx.fillStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(7, 8);
+      ctx.lineTo(-7, 8);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.rotate(-angle);
+      ctx.font = "10px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText(label, 0, 24);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawEdgeMarkers() {
+      const targets = [
+        ...state.items.map((item) => ({ x: item.x, y: item.y, label: item.label, kind: item.kind })),
+        { x: state.homeDistance, y: 0, label: "HOME", kind: "home" }
+      ].sort((a, b) => {
+        const da = Math.hypot(a.x - state.player.x, a.y - state.player.y);
+        const db = Math.hypot(b.x - state.player.x, b.y - state.player.y);
+        return da - db;
+      }).slice(0, 5);
+
+      for (const target of targets) {
+        const p = toScreen(target.x, target.y);
+        if (p.x >= 34 && p.x <= state.w - 34 && p.y >= 92 && p.y <= state.h - 108) continue;
+        const dx = target.x - state.player.x;
+        const dy = target.y - state.player.y;
+        const angle = Math.atan2(dy, dx) + Math.PI / 2;
+        const margin = target.kind === "home" ? 26 : 22;
+        const markerX = Math.max(margin, Math.min(state.w - margin, p.x));
+        const markerY = Math.max(92, Math.min(state.h - 112, p.y));
+        drawTriangleMarker(markerX, markerY, angle, target.label, target.kind === "home" ? 1 : .78);
+      }
+    }
+
+    function drawRadar() {
+      const r = 45;
+      const cx = 64;
+      const cy = state.h - 102;
+      if (state.w < 340 || cy < 170) return;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = "#fff";
+      ctx.fillStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 4;
+      circle(0, 0, r, .72);
+      circle(0, 0, r * .48, .34);
+      line({ x: -r, y: 0 }, { x: r, y: 0 }, .28);
+      line({ x: 0, y: -r }, { x: 0, y: r }, .28);
+
+      ctx.save();
+      ctx.rotate(state.player.angle + Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(5, 6);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      const scale = r / 900;
+      const radarTargets = [
+        ...state.items.map((item) => ({ x: item.x, y: item.y, label: item.label, kind: item.kind })),
+        { x: state.homeDistance, y: 0, label: "H", kind: "home" }
+      ];
+      for (const target of radarTargets) {
+        const dx = (target.x - state.player.x) * scale;
+        const dy = (target.y - state.player.y) * scale;
+        const dist = Math.hypot(dx, dy);
+        if (dist > r - 5 && target.kind !== "home") continue;
+        const px = dist > r - 5 ? dx / dist * (r - 5) : dx;
+        const py = dist > r - 5 ? dy / dist * (r - 5) : dy;
+        if (target.kind === "home") {
+          ctx.strokeRect(px - 3, py - 3, 6, 6);
+        } else if (target.kind === "light") {
+          circle(px, py, 3, .9);
+        } else {
+          ctx.fillRect(px - 2, py - 2, 4, 4);
+        }
+      }
+
+      ctx.font = "10px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("RADAR", 0, r + 15);
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawRotateFeedback() {
+      const leftActive = state.controls.left;
+      const rightActive = state.controls.right;
+      rotateLeft.classList.toggle("active", leftActive);
+      rotateRight.classList.toggle("active", rightActive);
+      if (!leftActive && !rightActive) return;
+
+      const x = leftActive ? state.w * .22 : state.w * .78;
+      const y = state.h * .49;
+      const dir = leftActive ? -1 : 1;
+      const radius = 29;
+      const start = Math.PI / 2;
+      const end = start + dir * Math.PI * 1.45;
+      const tip = { x: Math.cos(end) * radius, y: Math.sin(end) * radius };
+      const tangent = end + dir * Math.PI / 2;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 8;
+      circle(0, 0, 38, .7);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, start, end, leftActive);
+      ctx.stroke();
+      line(
+        tip,
+        { x: tip.x - Math.cos(tangent - dir * .65) * 12, y: tip.y - Math.sin(tangent - dir * .65) * 12 },
+        .85
+      );
+      line(
+        tip,
+        { x: tip.x - Math.cos(tangent + dir * .65) * 12, y: tip.y - Math.sin(tangent + dir * .65) * 12 },
+        .85
+      );
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawCollectFlash() {
+      if (state.collectFlash <= 0) return;
+      const alpha = Math.min(.55, state.collectFlash);
+      ctx.save();
+      ctx.translate(state.w * .5, state.h * .52);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 10;
+      circle(0, 0, 70 + (1 - state.collectFlash) * 34, alpha);
+      line({ x: -18, y: 0 }, { x: -42, y: 0 }, alpha);
+      line({ x: 18, y: 0 }, { x: 42, y: 0 }, alpha);
+      line({ x: 0, y: -18 }, { x: 0, y: -42 }, alpha);
+      line({ x: 0, y: 18 }, { x: 0, y: 42 }, alpha);
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawHome() {
+      const p = toScreen(state.homeDistance, 0);
+      const scale = Math.max(.35, Math.min(1.2, 900 / Math.max(420, Math.abs(state.homeDistance - state.player.x))));
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 7;
+      circle(0, 0, 52);
+      circle(0, 0, 20);
+      ctx.strokeRect(-78, -14, 156, 28);
+      ctx.strokeRect(-16, -70, 32, 140);
+      for (let i = -2; i <= 2; i++) line({ x: -78, y: i * 7 }, { x: 78, y: i * 7 }, .65);
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawRare(obj) {
+      const p = toScreen(obj.x, obj.y);
+      if (p.x < -500 || p.x > state.w + 500 || p.y < -500 || p.y > state.h + 500) return;
+      const s = obj.size;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(state.time * obj.spin);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 5;
+      if (obj.kind === "ring") {
+        ctx.scale(1.55, .55);
+        circle(0, 0, s);
+        circle(0, 0, s * .64, .75);
+        line({ x: -s, y: 0 }, { x: s, y: 0 }, .5);
+      } else if (obj.kind === "satellite") {
+        ctx.strokeRect(-34, -22, 68, 44);
+        ctx.strokeRect(-138, -34, 88, 68);
+        ctx.strokeRect(50, -34, 88, 68);
+        line({ x: -50, y: 0 }, { x: 50, y: 0 });
+        line({ x: 0, y: -22 }, { x: 38, y: -70 });
+        circle(45, -78, 14);
+      } else if (obj.kind === "monolith") {
+        ctx.beginPath();
+        ctx.rect(-36, -s * .8, 72, s * 1.6);
+        ctx.moveTo(-36, -s * .8);
+        ctx.lineTo(8, -s * .58);
+        ctx.lineTo(36, -s * .8);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-s, 0);
+        ctx.bezierCurveTo(-s * .3, -s * .45, s * .55, -s * .34, s, 0);
+        ctx.bezierCurveTo(s * .45, s * .28, -s * .35, s * .42, -s, 0);
+        ctx.moveTo(s * .75, 0);
+        ctx.lineTo(s * 1.14, -s * .24);
+        ctx.moveTo(s * .75, 0);
+        ctx.lineTo(s * 1.14, s * .24);
+        ctx.moveTo(-s * .2, -s * .31);
+        ctx.lineTo(-s * .5, -s * .65);
+        ctx.stroke();
+        circle(-s * .66, -s * .03, 8);
+      }
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawStars(dt) {
+      ctx.fillStyle = "#fff";
+      const p = state.player;
+      for (const star of state.stars) {
+        star.x -= p.vx * star.z * .08 + dt * star.z * 3;
+        star.y -= p.vy * star.z * .08;
+        if (star.x < 0) star.x += state.w;
+        if (star.x > state.w) star.x -= state.w;
+        if (star.y < 0) star.y += state.h;
+        if (star.y > state.h) star.y -= state.h;
+        ctx.globalAlpha = .35 + star.z * .25;
+        ctx.fillRect(star.x, star.y, star.s, star.s);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawVectorNoise() {
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = .035;
+      for (let y = 0; y < state.h; y += 4) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + Math.sin(y + state.time * 12) * .5);
+        ctx.lineTo(state.w, y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function update(dt) {
+      if (state.ended || !state.started) return;
+      const p = state.player;
+      state.homeCooldown = Math.max(0, state.homeCooldown - dt);
+      state.collectFlash = Math.max(0, state.collectFlash - dt * 2.4);
+      if (state.controls.left) p.angle -= dt * 2.7;
+      if (state.controls.right) p.angle += dt * 2.7;
+      if (state.controls.boost) {
+        p.vx += Math.cos(p.angle) * dt * 120;
+        p.vy += Math.sin(p.angle) * dt * 120;
+        if (Math.floor(state.time * 12) % 4 === 0) beep(84, .035, "sawtooth", .018);
+      }
+      const speed = Math.hypot(p.vx, p.vy);
+      const maxSpeed = 260;
+      if (speed > maxSpeed) {
+        p.vx = p.vx / speed * maxSpeed;
+        p.vy = p.vy / speed * maxSpeed;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const item = state.items[i];
+        if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 26) {
+          state.items.splice(i, 1);
+          state.collectFlash = 1;
+          beep(item.kind === "light" ? 1040 : 700, .12, "triangle", .075);
+          setTimeout(() => beep(item.kind === "light" ? 1320 : 920, .08, "square", .045), 70);
+        }
+      }
+
+      while (state.items.length < 18) {
+        const type = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+        state.items.push({
+          ...type,
+          x: p.x + 520 + Math.random() * 4400,
+          y: p.y + (Math.random() - .5) * 1900,
+          r: 20
+        });
+      }
+
+      if (Math.hypot(state.homeDistance - p.x, p.y) < 86 && state.homeCooldown <= 0) {
+        state.homeDistance = p.x + 5200;
+        state.homeCooldown = 3.5;
+        beep(760, .18, "triangle", .055);
+      }
+    }
+
+    function end(text) {
+      state.ended = true;
+      state.endText = text;
+      message.style.display = "grid";
+      message.querySelector(".title").textContent = text;
+      message.querySelector(".sub").textContent = "TAP BOOST TO DRIFT AGAIN";
+      beep(text === "RETURNED HOME" ? 760 : 120, .45, text === "RETURNED HOME" ? "triangle" : "sawtooth", .07);
+    }
+
+    function render(dt) {
+      ctx.clearRect(0, 0, state.w, state.h);
+      drawStars(dt);
+      drawWorldGrid();
+      ctx.strokeStyle = "#fff";
+      ctx.fillStyle = "#fff";
+      drawHome();
+      for (const obj of state.rare) drawRare(obj);
+      for (const item of state.items) drawItem(item);
+      drawAstronaut();
+      drawCollectFlash();
+      drawEdgeMarkers();
+      drawRadar();
+      drawRotateFeedback();
+      drawVectorNoise();
+      hudOxygen.textContent = "OXYGEN STABLE";
+      hudFuel.textContent = "JET POWER UNLIMITED";
+      hudDistance.textContent = `DISTANCE TO HOME ${Math.max(0, Math.round(state.homeDistance - state.player.x)).toString().padStart(5, "0")}`;
+    }
+
+    function loop(now) {
+      const dt = Math.min(.033, (now - state.last) / 1000);
+      state.last = now;
+      state.time += dt;
+      update(dt);
+      render(dt);
+      requestAnimationFrame(loop);
+    }
+
+    function setControlFromPoint(id, x, on) {
+      if (x < state.w * .5) state.controls.left = on;
+      else state.controls.right = on;
+      rotateLeft.classList.toggle("active", state.controls.left);
+      rotateRight.classList.toggle("active", state.controls.right);
+    }
+
+    window.addEventListener("pointerdown", (event) => {
+      if (!state.started) return;
+      ensureAudio();
+      if (event.target === boostButton || event.target === resetButton || event.target === startButton) return;
+      setControlFromPoint(event.pointerId, event.clientX, true);
+    });
+    window.addEventListener("pointerup", (event) => {
+      state.controls.left = false;
+      state.controls.right = false;
+      rotateLeft.classList.remove("active");
+      rotateRight.classList.remove("active");
+    });
+    window.addEventListener("pointercancel", () => {
+      state.controls.left = false;
+      state.controls.right = false;
+      rotateLeft.classList.remove("active");
+      rotateRight.classList.remove("active");
+    });
+
+    boostButton.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!state.started) return;
+      ensureAudio();
+      if (state.ended) reset();
+      state.controls.boost = true;
+      boostButton.classList.add("active");
+    });
+    boostButton.addEventListener("pointerup", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      state.controls.boost = false;
+      boostButton.classList.remove("active");
+    });
+    boostButton.addEventListener("pointercancel", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      state.controls.boost = false;
+      boostButton.classList.remove("active");
+    });
+    boostButton.addEventListener("pointerleave", () => {
+      state.controls.boost = false;
+      boostButton.classList.remove("active");
+    });
+
+    resetButton.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!state.started) return;
+      ensureAudio();
+      resetButton.classList.add("active");
+      reset(false);
+    });
+
+    startButton.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      ensureAudio();
+      state.started = true;
+      state.last = performance.now();
+      message.style.display = "none";
+      beep(640, .1, "triangle", .05);
+      setTimeout(() => beep(880, .1, "triangle", .045), 90);
+    });
+    resetButton.addEventListener("pointerup", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      resetButton.classList.remove("active");
+    });
+    resetButton.addEventListener("pointercancel", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      resetButton.classList.remove("active");
+    });
+    resetButton.addEventListener("pointerleave", () => {
+      resetButton.classList.remove("active");
+    });
+
+    addEventListener("blur", () => {
+      state.controls.left = false;
+      state.controls.right = false;
+      state.controls.boost = false;
+      boostButton.classList.remove("active");
+      resetButton.classList.remove("active");
+      rotateLeft.classList.remove("active");
+      rotateRight.classList.remove("active");
+    });
+
+    addEventListener("keydown", (event) => {
+      if (!state.started && (event.key === " " || event.key === "Enter")) {
+        ensureAudio();
+        state.started = true;
+        state.last = performance.now();
+        message.style.display = "none";
+        return;
+      }
+      if (!state.started) return;
+      if (event.key === "ArrowLeft" || event.key === "a") state.controls.left = true;
+      if (event.key === "ArrowRight" || event.key === "d") state.controls.right = true;
+      if (event.key === " " || event.key === "ArrowUp" || event.key === "w") state.controls.boost = true;
+      if (state.ended && event.key === " ") reset();
+    });
+    addEventListener("keyup", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "a") state.controls.left = false;
+      if (event.key === "ArrowRight" || event.key === "d") state.controls.right = false;
+      if (event.key === " " || event.key === "ArrowUp" || event.key === "w") state.controls.boost = false;
+    });
+
+    addEventListener("resize", resize);
+    resize();
+    reset();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

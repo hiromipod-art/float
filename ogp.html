@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200, initial-scale=1">
+  <title>FLOAT OGP</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      width: 1200px;
+      height: 630px;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ogp" width="1200" height="630"></canvas>
+  <script>
+    const c = document.getElementById("ogp");
+    const x = c.getContext("2d");
+    x.strokeStyle = "#fff";
+    x.fillStyle = "#fff";
+    x.lineWidth = 2;
+    x.shadowColor = "#fff";
+    x.shadowBlur = 8;
+
+    function line(a, b, alpha = 1) {
+      x.globalAlpha = alpha;
+      x.beginPath();
+      x.moveTo(a[0], a[1]);
+      x.lineTo(b[0], b[1]);
+      x.stroke();
+      x.globalAlpha = 1;
+    }
+
+    function circle(cx, cy, r, alpha = 1) {
+      x.globalAlpha = alpha;
+      x.beginPath();
+      x.arc(cx, cy, r, 0, Math.PI * 2);
+      x.stroke();
+      x.globalAlpha = 1;
+    }
+
+    for (let i = 0; i < 210; i++) {
+      const sx = (i * 197) % 1200;
+      const sy = (i * 89 + Math.floor(i / 7) * 43) % 630;
+      x.globalAlpha = .35 + ((i * 17) % 60) / 100;
+      x.fillRect(sx, sy, i % 11 === 0 ? 3 : 2, i % 11 === 0 ? 3 : 2);
+    }
+    x.globalAlpha = 1;
+
+    x.save();
+    x.translate(865, 312);
+    x.rotate(-.14);
+    x.scale(1.9, .72);
+    x.lineWidth = 3;
+    circle(0, 0, 190, .92);
+    circle(0, 0, 118, .62);
+    line([-190, 0], [190, 0], .42);
+    line([-138, -80], [138, 80], .24);
+    line([-138, 80], [138, -80], .24);
+    x.restore();
+
+    x.save();
+    x.translate(584, 318);
+    x.rotate(.2);
+    x.scale(2.2, 2.2);
+    x.lineWidth = 3;
+    circle(0, -34, 18);
+    circle(0, -34, 12, .55);
+    x.beginPath();
+    x.moveTo(-10, -38);
+    x.quadraticCurveTo(0, -47, 11, -38);
+    x.stroke();
+    line([-14, -28], [14, -28], .75);
+    x.beginPath();
+    x.moveTo(-15, -15);
+    x.lineTo(15, -15);
+    x.lineTo(20, 25);
+    x.lineTo(8, 39);
+    x.lineTo(-8, 39);
+    x.lineTo(-20, 25);
+    x.closePath();
+    x.stroke();
+    x.strokeRect(-9, -4, 18, 21);
+    line([-16, 7], [16, 7], .65);
+    line([-8, 39], [8, 39], .65);
+    x.strokeRect(21, -11, 11, 42);
+    line([26.5, -11], [26.5, 31], .55);
+    line([-17, -7], [-34, 7]);
+    line([-34, 7], [-48, -6]);
+    circle(-51, -8, 4, .9);
+    line([17, -7], [35, 8]);
+    line([35, 8], [49, -3]);
+    circle(52, -5, 4, .9);
+    line([-8, 39], [-25, 63]);
+    line([-25, 63], [-40, 86]);
+    line([-40, 86], [-49, 82]);
+    line([8, 39], [25, 63]);
+    line([25, 63], [41, 83]);
+    line([41, 83], [51, 80]);
+    x.restore();
+
+    x.shadowBlur = 10;
+    x.font = "78px Courier New";
+    x.textAlign = "center";
+    x.fillText("FLOAT", 600, 116);
+    x.shadowBlur = 7;
+    x.font = "28px Courier New";
+    x.fillText("A WIREFRAME SPACE DRIFT EXPERIENCE", 600, 570);
+
+    x.shadowBlur = 0;
+    x.globalAlpha = .06;
+    for (let y = 0; y < 630; y += 5) {
+      line([0, y], [1200, y], 1);
+    }
+  </script>
+</body>
+</html>
